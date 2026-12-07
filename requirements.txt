@@ -4,3 +4,4 @@ pytest
 hypothesis
 coverage
 argon2-cffi
+flake8==7.5.0

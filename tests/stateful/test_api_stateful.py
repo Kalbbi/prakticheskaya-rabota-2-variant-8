@@ -5,15 +5,12 @@ from hypothesis.stateful import (
     Bundle,
     rule,
     invariant,
+    initialize,
 )
 
 from src.api.app import create_app
-from src.api.config import Config
+from src.api.config import TestConfig
 from src.api.client import APIClient
-
-
-class TestConfig(Config):
-    TESTING = True
 
 
 class APIStateMachine(RuleBasedStateMachine):
@@ -30,6 +27,43 @@ class APIStateMachine(RuleBasedStateMachine):
         self.members = {}
         self.instructions = {}
 
+    @initialize(
+        platform=st.sampled_from(
+            ["Windows", "Linux", "macOS", "Android"]
+        ),
+        user_agent=st.text(max_size=30),
+        description=st.text(max_size=40),
+    )
+    def initialize_existing_instruction(
+        self, platform, user_agent, description
+    ):
+        member_response = self.api.store_member({
+            "platform": platform,
+            "user_agent": user_agent,
+        })
+
+        assert member_response.status_code == 200
+
+        member = member_response.json
+        member_uid = member["uid"]
+        self.members[member_uid] = member
+
+        instruction_response = self.api.store_instruction({
+            "member": member_uid,
+            "description": description,
+            "input": "test.txt",
+        })
+
+        assert instruction_response.status_code == 200
+
+        instruction = instruction_response.json
+        instruction_uid = instruction["uid"]
+        self.instructions[instruction_uid] = instruction
+
+        shown = self.api.show_instruction(instruction_uid)
+
+        assert shown.status_code == 200
+        assert shown.json == instruction
     member_ids = Bundle("member_ids")
     instruction_ids = Bundle("instruction_ids")
 

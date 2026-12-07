@@ -23,10 +23,6 @@ class APIStateMachine(RuleBasedStateMachine):
         self.http = self.app.test_client()
         self.api = APIClient(self.http)
 
-    # Успешный запуск CLI.
-    # Заодно проверяем создание задания без member,
-    # получение списка результатов и конкретного результата.
-
     @rule()
     def cli_success_without_member(self):
         process = CompletedProcess(
@@ -37,7 +33,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             response = self.api.store_instruction({
@@ -63,8 +59,8 @@ class APIStateMachine(RuleBasedStateMachine):
         assert output.status_code == 200
         assert output.json["status"] == "completed"
 
-    # Ошибка CLI: stderr содержит корректный JSON
-    # с полем error.
+    # Ошибка CLI: stderr СЃРѕРґРµСЂР¶РёС‚ РєРѕСЂСЂРµРєС‚РЅС‹Р№ JSON
+    # СЃ РїРѕР»РµРј error.
 
     @rule()
     def cli_error_with_json(self):
@@ -76,7 +72,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             response = self.api.store_instruction({
@@ -92,7 +88,7 @@ class APIStateMachine(RuleBasedStateMachine):
         assert outputs.status_code == 200
         assert outputs.json[-1]["failure"] == "CLI execution failed"
 
-    # Ошибка CLI: stderr не является JSON.
+    # Ошибка CLI: stderr РЅРµ СЏРІР»СЏРµС‚СЃСЏ JSON.
 
     @rule()
     def cli_error_with_invalid_json(self):
@@ -104,7 +100,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             response = self.api.store_instruction({
@@ -120,8 +116,8 @@ class APIStateMachine(RuleBasedStateMachine):
         assert outputs.status_code == 200
         assert outputs.json[-1]["failure"] == "Unexpected CLI error"
 
-    # Ошибка CLI: stderr является JSON,
-    # но в нём отсутствует поле error.
+    # Ошибка CLI: stderr СЏРІР»СЏРµС‚СЃСЏ JSON,
+    # РЅРѕ РІ РЅС‘Рј РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ РїРѕР»Рµ error.
 
     @rule()
     def cli_error_without_error_field(self):
@@ -133,7 +129,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             response = self.api.store_instruction({
@@ -149,7 +145,8 @@ class APIStateMachine(RuleBasedStateMachine):
         assert outputs.status_code == 200
         assert outputs.json[-1]["failure"] == "Ошибка CLI"
 
-    # CLI завершился успешно, но вернул некорректный JSON.
+    # CLI Р·Р°РІРµСЂС€РёР»СЃСЏ СѓСЃРїРµС€РЅРѕ, РЅРѕ РІРµСЂРЅСѓР»
+    # РЅРµРєРѕСЂСЂРµРєС‚РЅС‹Р№ JSON.
 
     @rule()
     def cli_success_with_invalid_stdout(self):
@@ -161,7 +158,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             response = self.api.store_instruction({
@@ -177,7 +174,7 @@ class APIStateMachine(RuleBasedStateMachine):
         assert outputs.status_code == 200
         assert outputs.json[-1]["status"] == "failed"
 
-    # Успешное изменение пользователя.
+    # РЈСЃРїРµС€РЅРѕРµ РёР·РјРµРЅРµРЅРёРµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ.
 
     @rule()
     def adjust_member_success(self):
@@ -198,7 +195,7 @@ class APIStateMachine(RuleBasedStateMachine):
         assert response.status_code == 200
         assert response.json["platform"] == "Linux"
 
-    # Успешное изменение задания.
+    # РЈСЃРїРµС€РЅРѕРµ РёР·РјРµРЅРµРЅРёРµ Р·Р°РґР°РЅРёСЏ.
 
     @rule()
     def adjust_instruction_success(self):
@@ -210,7 +207,7 @@ class APIStateMachine(RuleBasedStateMachine):
         )
 
         with patch(
-            "src.api.app.subprocess.run",
+            "src.api.routes.subprocess.run",
             return_value=process,
         ):
             created = self.api.store_instruction({
@@ -238,6 +235,7 @@ TestAPIStateMachine.settings = settings(
     stateful_step_count=10,
     deadline=None,
 )
+
 
 class DumpInstructionStateMachine(RuleBasedStateMachine):
 

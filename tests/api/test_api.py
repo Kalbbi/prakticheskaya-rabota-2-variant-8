@@ -2,7 +2,7 @@
 import pytest
 
 from src.api.app import create_app
-from src.api.config import Config
+from src.api.config import TestConfig
 
 
 def auth():
@@ -11,9 +11,6 @@ def auth():
 
 @pytest.fixture
 def client():
-    class TestConfig(Config):
-        TESTING = True
-
     app = create_app(TestConfig)
     app.config["TESTING"] = True
 
@@ -98,6 +95,16 @@ def test_store_and_show_instruction(client):
 
 
 def test_dump_instruction(client):
+    client.post(
+        "/service/api/v2/store/member",
+        json={
+            "uid": 10,
+            "platform": "Windows",
+            "user_agent": "Test Browser",
+        },
+        auth=auth(),
+    )
+
     client.post(
         "/service/api/v2/store/instruction",
         json={
@@ -228,3 +235,14 @@ def test_missing_output(client):
     )
 
     assert response.status_code == 404
+
+
+def test_store_member_invalid_json_type(client):
+    response = client.post(
+        "/service/api/v2/store/member",
+        json=["invalid", "data"],
+        auth=auth(),
+    )
+
+    assert response.status_code == 400
+    assert "error" in response.json

@@ -7,6 +7,27 @@ from pathlib import Path
 from argon2.low_level import Type, hash_secret_raw
 
 
+def get_salt(salt_hex: str | None = None) -> bytes:
+    """Создаёт соль или проверяет переданное значение."""
+
+    if salt_hex is None:
+        return secrets.token_bytes(16)
+
+    try:
+        salt = bytes.fromhex(salt_hex)
+    except ValueError as error:
+        raise ValueError(
+            "Соль должна быть записана в шестнадцатеричном формате."
+        ) from error
+
+    if len(salt) < 8:
+        raise ValueError(
+            "Длина соли должна быть не менее 8 байт."
+        )
+
+    return salt
+
+
 def calculate_hash(file_path: str, salt_hex: str | None = None) -> dict:
     """Вычисляет хеш-сумму файла с использованием Argon2id."""
 
@@ -16,17 +37,7 @@ def calculate_hash(file_path: str, salt_hex: str | None = None) -> dict:
         raise FileNotFoundError(f"Файл не найден: {file_path}")
 
     file_data = path.read_bytes()
-
-    if salt_hex is None:
-        salt = secrets.token_bytes(16)
-    else:
-        try:
-            salt = bytes.fromhex(salt_hex)
-        except ValueError as error:
-            raise ValueError("Соль должна быть записана в шестнадцатеричном формате.") from error
-
-        if len(salt) < 8:
-            raise ValueError("Длина соли должна быть не менее 8 байт.")
+    salt = get_salt(salt_hex)
 
     time_cost = 3
     memory_cost = 65536
@@ -83,7 +94,12 @@ def main() -> int:
 
         return 0
 
-    except (json.JSONDecodeError, ValueError, FileNotFoundError, OSError) as error:
+    except (
+        json.JSONDecodeError,
+        ValueError,
+        FileNotFoundError,
+        OSError,
+    ) as error:
         print(
             json.dumps({"error": str(error)}, ensure_ascii=False),
             file=sys.stderr,
