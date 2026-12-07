@@ -1,0 +1,6 @@
+Flask
+SQLAlchemy
+pytest
+hypothesis
+coverage
+argon2-cffi
