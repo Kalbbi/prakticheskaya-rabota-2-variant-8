@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from argon2.low_level import Type, hash_secret_raw
+MIN_SALT_LENGTH = 8
 
 
 def get_salt(salt_hex: str | None = None) -> bytes:
@@ -20,7 +21,7 @@ def get_salt(salt_hex: str | None = None) -> bytes:
             "Соль должна быть записана в шестнадцатеричном формате."
         ) from error
 
-    if len(salt) < 8:
+    if len(salt) < MIN_SALT_LENGTH:
         raise ValueError(
             "Длина соли должна быть не менее 8 байт."
         )

@@ -4,6 +4,11 @@ import pytest
 from src.api.app import create_app
 from src.api.config import TestConfig
 
+HTTP_OK = 200
+HTTP_BAD_REQUEST = 400
+HTTP_UNAUTHORIZED = 401
+HTTP_NOT_FOUND = 404
+
 
 def auth():
     return ("admin", "argon2-password")
@@ -23,7 +28,7 @@ def test_unauthorized_access(client):
         "/service/api/v2/dump/report"
     )
 
-    assert response.status_code == 401
+    assert response.status_code == HTTP_UNAUTHORIZED
 
 
 def test_store_and_show_member(client):
@@ -37,7 +42,7 @@ def test_store_and_show_member(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["uid"] == 1
 
     response = client.get(
@@ -46,7 +51,7 @@ def test_store_and_show_member(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["platform"] == "Windows"
 
 
@@ -66,7 +71,7 @@ def test_adjust_member(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["platform"] == "Linux"
 
 
@@ -81,7 +86,7 @@ def test_store_and_show_instruction(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["uid"] == 1
 
     response = client.get(
@@ -90,7 +95,7 @@ def test_store_and_show_instruction(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["description"] == "Test instruction"
 
 
@@ -120,7 +125,7 @@ def test_dump_instruction(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert len(response.json) == 1
 
 
@@ -140,7 +145,7 @@ def test_adjust_instruction(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["description"] == "New"
 
 
@@ -163,7 +168,7 @@ def test_dump_and_show_output(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert len(response.json) == 1
 
     response = client.get(
@@ -172,7 +177,7 @@ def test_dump_and_show_output(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert response.json["response"] == "Result"
 
 
@@ -202,7 +207,7 @@ def test_dump_report(client):
         auth=auth(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == HTTP_OK
     assert len(response.json) == 1
     assert response.json[0]["description"] == "Report test"
 
@@ -214,7 +219,7 @@ def test_missing_member(client):
         auth=auth(),
     )
 
-    assert response.status_code == 404
+    assert response.status_code == HTTP_NOT_FOUND
 
 
 def test_missing_instruction(client):
@@ -224,7 +229,7 @@ def test_missing_instruction(client):
         auth=auth(),
     )
 
-    assert response.status_code == 404
+    assert response.status_code == HTTP_NOT_FOUND
 
 
 def test_missing_output(client):
@@ -234,7 +239,7 @@ def test_missing_output(client):
         auth=auth(),
     )
 
-    assert response.status_code == 404
+    assert response.status_code == HTTP_NOT_FOUND
 
 
 def test_store_member_invalid_json_type(client):
@@ -244,5 +249,5 @@ def test_store_member_invalid_json_type(client):
         auth=auth(),
     )
 
-    assert response.status_code == 400
+    assert response.status_code == HTTP_BAD_REQUEST
     assert "error" in response.json

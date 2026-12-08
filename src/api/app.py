@@ -14,6 +14,6 @@ def create_app(config_class=Config, storage=None):
     return app
 
 
-if __name__ == "__main__":  # pragma: no cover
+if __name__ == "__main__":
     application = create_app()
     application.run(debug=True)

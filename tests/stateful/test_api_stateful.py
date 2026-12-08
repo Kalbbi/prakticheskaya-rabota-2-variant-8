@@ -12,6 +12,11 @@ from src.api.app import create_app
 from src.api.config import TestConfig
 from src.api.client import APIClient
 
+HTTP_OK = 200
+HTTP_BAD_REQUEST = 400
+HTTP_UNAUTHORIZED = 401
+HTTP_NOT_FOUND = 404
+
 
 class APIStateMachine(RuleBasedStateMachine):
 
@@ -42,7 +47,7 @@ class APIStateMachine(RuleBasedStateMachine):
             "user_agent": user_agent,
         })
 
-        assert member_response.status_code == 200
+        assert member_response.status_code == HTTP_OK
 
         member = member_response.json
         member_uid = member["uid"]
@@ -54,7 +59,7 @@ class APIStateMachine(RuleBasedStateMachine):
             "input": "test.txt",
         })
 
-        assert instruction_response.status_code == 200
+        assert instruction_response.status_code == HTTP_OK
 
         instruction = instruction_response.json
         instruction_uid = instruction["uid"]
@@ -62,12 +67,10 @@ class APIStateMachine(RuleBasedStateMachine):
 
         shown = self.api.show_instruction(instruction_uid)
 
-        assert shown.status_code == 200
+        assert shown.status_code == HTTP_OK
         assert shown.json == instruction
     member_ids = Bundle("member_ids")
     instruction_ids = Bundle("instruction_ids")
-
-    # ---------------- MEMBERS ----------------
 
     @rule(
         target=member_ids,
@@ -82,7 +85,7 @@ class APIStateMachine(RuleBasedStateMachine):
             "user_agent": user_agent,
         })
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
 
         member = response.json
         uid = member["uid"]
@@ -102,7 +105,7 @@ class APIStateMachine(RuleBasedStateMachine):
             {"platform": platform},
         )
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
         assert response.json["platform"] == platform
 
         self.members[uid]["platform"] = platform
@@ -111,14 +114,14 @@ class APIStateMachine(RuleBasedStateMachine):
     def show_member(self, uid):
         response = self.api.show_member(uid)
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
         assert response.json == self.members[uid]
 
     @rule()
     def dump_members(self):
         response = self.api.dump_member()
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
 
         actual = {
             member["uid"]: member
@@ -136,12 +139,12 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def dump_member_invalid_uid(self):
         response = self.api.dump_member({"uid": "abc"})
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_member_without_uid(self):
@@ -150,17 +153,17 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_member_invalid_uid(self):
         response = self.api.show_member("abc")
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_missing_member(self):
         response = self.api.show_member(999999)
-        assert response.status_code == 404
+        assert response.status_code == HTTP_NOT_FOUND
 
     @rule()
     def adjust_member_without_uid(self):
@@ -170,7 +173,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_member_invalid_uid(self):
@@ -183,7 +186,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_member_without_changes(self):
@@ -193,7 +196,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_missing_member(self):
@@ -202,9 +205,7 @@ class APIStateMachine(RuleBasedStateMachine):
             {"platform": "Linux"},
         )
 
-        assert response.status_code == 404
-
-    # ---------------- INSTRUCTIONS ----------------
+        assert response.status_code == HTTP_NOT_FOUND
 
     @rule(
         target=instruction_ids,
@@ -218,7 +219,7 @@ class APIStateMachine(RuleBasedStateMachine):
             "input": "test.txt",
         })
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
 
         instruction = response.json
         uid = instruction["uid"]
@@ -236,7 +237,7 @@ class APIStateMachine(RuleBasedStateMachine):
             {"description": description},
         )
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
         assert response.json["description"] == description
 
         self.instructions[uid]["description"] = description
@@ -245,14 +246,14 @@ class APIStateMachine(RuleBasedStateMachine):
     def show_instruction(self, uid):
         response = self.api.show_instruction(uid)
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
         assert response.json == self.instructions[uid]
 
     @rule(member_uid=member_ids)
     def dump_instructions(self, member_uid):
         response = self.api.dump_instruction(member_uid)
 
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
 
         expected = {
             uid: instruction
@@ -276,7 +277,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def store_instruction_invalid_member(self):
@@ -285,7 +286,7 @@ class APIStateMachine(RuleBasedStateMachine):
             "description": "Invalid member",
         })
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_instruction_without_uid(self):
@@ -294,17 +295,17 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_instruction_invalid_uid(self):
         response = self.api.show_instruction("abc")
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_missing_instruction(self):
         response = self.api.show_instruction(999999)
-        assert response.status_code == 404
+        assert response.status_code == HTTP_NOT_FOUND
 
     @rule()
     def adjust_instruction_without_uid(self):
@@ -314,7 +315,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_instruction_invalid_uid(self):
@@ -327,7 +328,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_instruction_without_changes(self):
@@ -337,7 +338,7 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def adjust_missing_instruction(self):
@@ -346,9 +347,7 @@ class APIStateMachine(RuleBasedStateMachine):
             {"description": "New"},
         )
 
-        assert response.status_code == 404
-
-    # ---------------- OUTPUTS ----------------
+        assert response.status_code == HTTP_NOT_FOUND
 
     @rule(
         instruction_uid=instruction_ids,
@@ -364,12 +363,12 @@ class APIStateMachine(RuleBasedStateMachine):
     @rule(instruction_uid=instruction_ids)
     def dump_outputs(self, instruction_uid):
         response = self.api.dump_output(instruction_uid)
-        assert response.status_code == 200
+        assert response.status_code == HTTP_OK
 
     @rule()
     def show_missing_output(self):
         response = self.api.show_output(999999)
-        assert response.status_code == 404
+        assert response.status_code == HTTP_NOT_FOUND
 
     @rule()
     def show_output_without_uid(self):
@@ -378,14 +377,12 @@ class APIStateMachine(RuleBasedStateMachine):
             auth=("admin", "argon2-password"),
         )
 
-        assert response.status_code == 400
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def show_output_invalid_uid(self):
         response = self.api.show_output("abc")
-        assert response.status_code == 400
-
-    # ---------------- AUTHORIZATION ----------------
+        assert response.status_code == HTTP_BAD_REQUEST
 
     @rule()
     def unauthorized_request(self):
@@ -393,23 +390,19 @@ class APIStateMachine(RuleBasedStateMachine):
             "/service/api/v2/dump/report"
         )
 
-        assert response.status_code == 401
-
-    # ---------------- REPORT ----------------
+        assert response.status_code == HTTP_UNAUTHORIZED
 
     @rule()
     def dump_report(self):
         response = self.api.dump_report()
-        assert response.status_code == 200
-
-    # ---------------- INVARIANTS ----------------
+        assert response.status_code == HTTP_OK
 
     @invariant()
     def all_members_are_accessible(self):
         for uid, expected in self.members.items():
             response = self.api.show_member(uid)
 
-            assert response.status_code == 200
+            assert response.status_code == HTTP_OK
             assert response.json == expected
 
     @invariant()
@@ -417,7 +410,7 @@ class APIStateMachine(RuleBasedStateMachine):
         for uid, expected in self.instructions.items():
             response = self.api.show_instruction(uid)
 
-            assert response.status_code == 200
+            assert response.status_code == HTTP_OK
             assert response.json == expected
 
 
